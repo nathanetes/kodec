@@ -5,13 +5,13 @@
   if (!K || !K.engine) return;
   const $ = (id) => document.getElementById(id);
   const { ui, el, icon, toast } = K;
-  const { clamp } = window.KodecAuto;
+  const { clamp } = K;
 
   const ACCENTS = [
-    ['', 'Ink', '#ff6a2b'], ['#30d158', 'Phosphor', '#30d158'], ['#0a84ff', 'Blue', '#0a84ff'], ['#bf5af2', 'Purple', '#bf5af2'], ['#ff375f', 'Pink', '#ff375f'],
-    ['#ff9f0a', 'Orange', '#ff9f0a'], ['#ffd60a', 'Yellow', '#ffd60a'], ['#64d2ff', 'Sky', '#64d2ff'],
+    ['', 'Amber', '#ffb340'], ['#ff6a2b', 'Ink', '#ff6a2b'], ['#ffd60a', 'Camera', '#ffd60a'], ['#30d158', 'Phosphor', '#30d158'], ['#0a84ff', 'Blue', '#0a84ff'],
+    ['#bf5af2', 'Purple', '#bf5af2'], ['#ff375f', 'Pink', '#ff375f'], ['#64d2ff', 'Sky', '#64d2ff'],
   ];
-  const DEFAULT_LAYOUT = { rackSide: 'right', rackW: 372, tlPos: 'bottom', tlH: 290, textSize: 1 };
+  const DEFAULT_LAYOUT = { rackSide: 'right', rackW: 388, textSize: 1 };
 
   K.applyLayout = () => {
     window.kodecAppearance(ui);
@@ -23,7 +23,7 @@
 
   // ------------------------------------------------------------ the two quick buttons
   const looksDark = () => (ui.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : ui.theme !== 'light');
-  $('themeBtn').onclick = () => { ui.theme = looksDark() ? 'light' : 'dark'; K.applyLayout(); };
+  $('themeBtn').onclick = () => { ui.theme = looksDark() ? 'light' : 'darkroom'; K.applyLayout(); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (ui.theme === 'system') K.emit('theme'); });
 
   const tools = $('toolsPop'), toolsBtn = $('toolsBtn');
@@ -49,14 +49,8 @@
   resizer('rackResize', (e) => {
     const box = $('work').getBoundingClientRect();
     const w = ui.rackSide === 'left' ? e.clientX - box.left - 10 : box.right - e.clientX - 10;
-    ui.rackW = Math.round(clamp(w, 280, Math.min(640, box.width - 320)));
+    ui.rackW = Math.round(clamp(w, 320, Math.min(640, box.width - 320)));
     document.documentElement.style.setProperty('--rack-w', ui.rackW + 'px');
-  });
-  resizer('tlResize', (e) => {
-    const nav = document.querySelector('.nav').getBoundingClientRect().bottom;
-    const h = ui.tlPos === 'top' ? e.clientY - nav - 10 : innerHeight - e.clientY - 10;
-    ui.tlH = Math.round(clamp(h, 120, innerHeight - nav - 220));
-    document.documentElement.style.setProperty('--tl-h', ui.tlH + 'px');
   });
 
   // ------------------------------------------------------------ the sheet
@@ -145,8 +139,8 @@
 
   function shortcuts() {
     const list = el('div', 'keys-list');
-    [['Space', 'Play or pause'], ['⌘Z / ⇧⌘Z', 'Undo and redo'], ['← →', 'Nudge the playhead or selected keyframes a frame'], ['Delete', 'Delete selected keyframes'],
-      ['Home', 'Go to the start'], ['C', 'Compare with the source'], ['Z', 'View at 100%'], ['B', 'Dark or light backdrop']].forEach(([key, what]) => {
+    [['⌘Z / ⇧⌘Z', 'Undo and redo'], ['\\ (hold)', 'See the original'], ['C', 'Compare with a split'], ['Z', 'View at 100%'], ['B', 'Dark or light backdrop'],
+      ['Double-click', 'Put a slider or pad back'], ['← → ↑ ↓', 'Nudge a pad you clicked']].forEach(([key, what]) => {
       list.append(el('kbd', '', key), el('span', '', what));
     });
     return list;
@@ -156,7 +150,7 @@
     const reset = el('button', 'btn btn-secondary btn-xs', 'Reset Layout');
     reset.type = 'button';
     reset.onclick = () => {
-      Object.assign(ui, DEFAULT_LAYOUT, { modOrder: [], modHidden: [], pinned: [], laneH: {} });
+      Object.assign(ui, DEFAULT_LAYOUT, { modOrder: [], modHidden: [] });
       K.layoutModules();
       K.applyLayout();
       render();
@@ -172,13 +166,12 @@
     dataRow.append(exportBtn, importBtn);
     body.replaceChildren(
       group('Appearance',
-        row('Theme', seg([['system', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['terminal', 'Terminal']], ui.theme, (v) => { ui.theme = v; K.applyLayout(); })),
+        row('Theme', seg([['darkroom', 'Darkroom'], ['dark', 'Dark'], ['light', 'Light'], ['terminal', 'Terminal']], ui.theme, (v) => { ui.theme = v; K.applyLayout(); })),
         row('Accent', accents()),
         row('Text size', seg([[0.92, 'Small'], [1, 'Medium'], [1.12, 'Large']], ui.textSize, (v) => { ui.textSize = v; K.applyLayout(); }))),
       group('Layout',
         row('Controls', seg([['left', 'Left'], ['right', 'Right']], ui.rackSide, (v) => { ui.rackSide = v; K.applyLayout(); })),
-        row('Timeline', seg([['top', 'Top'], ['bottom', 'Bottom'], ['hidden', 'Hidden']], ui.tlPos, (v) => { ui.tlPos = v; K.applyLayout(); })),
-        el('p', 'fineprint', 'Drag the gaps between panels to resize them.')),
+        el('p', 'fineprint', 'Drag the gap between the picture and the controls to resize them.')),
       group('Modules', moduleList()),
       group('Your looks', el('p', 'fineprint', 'Looks are kept in this browser, at this address. A file keeps them safe anywhere.'), dataRow),
       group('Keyboard', shortcuts()),
@@ -202,12 +195,11 @@
       navigator.hardwareConcurrency && ['Processor', navigator.hardwareConcurrency + ' threads'],
       navigator.deviceMemory && ['Memory', 'at least ' + navigator.deviceMemory + ' GB'],
       ['Largest picture', K.sizeCap() + ' px'],
-      ['Pro export', window.VideoEncoder ? 'Available' : 'Not in this browser. Quick still works'],
     ].filter(Boolean);
     return [
       el('p', 'fineprint', 'Minimum: WebGL2 graphics (integrated from about 2017 on, or any Apple Silicon Mac), 4 cores and 8 GB of memory. 6000 px exports run best with a faster GPU and 16 GB.'),
       ...facts.map(([label, value]) => row(label, el('span', 'fineprint', value))),
-      el('p', 'fineprint', 'Kodec rests the GPU whenever the picture is paused and nothing is changing. While it plays, a smaller window and the fitted view keep it cooler.'),
+      el('p', 'fineprint', 'Kodec rests the GPU whenever nothing is changing, and draws the preview at screen size. Saving renders once at full size.'),
     ];
   }
 

@@ -1,4 +1,4 @@
-// Kodec WebGL2 engine: source upload -> place on the canvas -> warp -> (glitch) -> blur pyramid -> finish.
+// Kodec WebGL2 engine: source upload -> place on the canvas -> warp and lens -> (glitch) -> blur pyramid -> finish.
 // Every target holds premultiplied RGBA, so transparency survives every pass and reaches the export.
 (function () {
   class KodecEngine {
@@ -23,6 +23,10 @@
       };
       this.ratio = 0; // 0 keeps the source's shape
       this.srcTex = this._texture(true);
+      // the date stamp, drawn in stamp.js; one clear pixel until then
+      this.stampTex = this._texture(false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      this.stampRect = [0, 0, 0, 0];
       this.source = null;
       this.srcW = 0; this.srcH = 0;
       this.outW = 0; this.outH = 0;
@@ -96,8 +100,15 @@
     get aspect() { return this.ratio || this.srcW / this.srcH; }
     setShape(ratio) { this.ratio = ratio; }
 
-    // nothing here remembers earlier frames; exports call this as they do in Atlas
-    resetHistory() {}
+    // the date stamp: a canvas with the digits lit on a clear background, and where it sits
+    setStamp(canvas, rect) {
+      const gl = this.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.stampTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+      this.stampRect = rect;
+    }
 
     // el: HTMLVideoElement | HTMLImageElement | HTMLCanvasElement
     setSource(el, w, h, live) {
@@ -177,6 +188,7 @@
         if (v === undefined || type === gl.SAMPLER_2D) continue;
         if (type === gl.FLOAT_VEC2) gl.uniform2f(loc, v[0], v[1]);
         else if (type === gl.FLOAT_VEC3) gl.uniform3f(loc, v[0], v[1], v[2]);
+        else if (type === gl.FLOAT_VEC4) gl.uniform4f(loc, v[0], v[1], v[2], v[3]);
         else gl.uniform1f(loc, v);
       }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -210,6 +222,7 @@
       U.uAspect = this.expW / this.expH;
       U.uSrcAspect = this.srcW / this.srcH;
       U.uScale = this.outH / this.expH;
+      U.uStampRect = this.stampRect;
 
       this._pass(this.progs.place, this.placed, U, { uTex: this.srcTex });
       this._mips(this.placed);
@@ -230,7 +243,7 @@
       });
 
       const [A, B, C, D, E] = this.pyr.map((pair) => pair[0].tex);
-      this._pass(this.progs.finish, null, U, { uPic: picture.tex, uA: A, uB: B, uC: C, uD: D, uE: E, uDry: this.placed.tex });
+      this._pass(this.progs.finish, null, U, { uPic: picture.tex, uA: A, uB: B, uC: C, uD: D, uE: E, uDry: this.placed.tex, uStamp: this.stampTex });
       return true;
     }
   }

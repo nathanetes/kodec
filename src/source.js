@@ -1,5 +1,5 @@
 // Kodec's Source tab: what goes onto the canvas. Either words, set here in any font on this computer
-// (or a font file you load) and drawn with a clear background, or the photo or video you opened.
+// (or a font file you load) and drawn with a clear background, or the photo you opened.
 // Also the canvas's shape and the export size.
 (function () {
   const K = window.Kodec;
@@ -161,8 +161,7 @@
   }
 
   // ------------------------------------------------------------ the tab
-  const setKind = K.segmented($('kindSeg'), [['text', 'Text'], ['media', 'Photo or Video']], 'text', (v) => {
-    if (K.recording) { paintKind(); return; }
+  const setKind = K.segmented($('kindSeg'), [['media', 'Photo'], ['text', 'Type']], 'text', (v) => {
     if (v === 'text') useText();
     else if (K.media) K.useMedia();
     else { paintKind(); $('file').click(); }
@@ -173,7 +172,7 @@
     $('textBox').hidden = !text;
     $('typeSec').hidden = !text;
     $('mediaBox').hidden = text;
-    if (!text) $('mediaNote').textContent = K.src.name + ' · ' + K.src.w + '×' + K.src.h + (K.src.kind === 'video' ? ' · video' : '');
+    if (!text) $('mediaNote').textContent = K.src.name + ' · ' + K.src.w + ' × ' + K.src.h + ' px';
   }
   K.on('source', paintKind);
   $('mediaOpen').onclick = () => $('file').click();
@@ -199,7 +198,7 @@
 
   // ------------------------------------------------------------ canvas shape and export size
   const sizeSel = $('outSize');
-  [['1080', '1080 px'], ['2000', '2000 px'], ['3000', '3000 px · cover art'], ['4096', '4096 px'], ['6000', '6000 px · print'], ['source', 'Source size']]
+  [['1080', '1080 px · social'], ['2000', '2000 px'], ['3000', '3000 px · cover art'], ['4096', '4096 px'], ['6000', '6000 px · print'], ['source', 'Same as the photo']]
     .filter(([v]) => v === 'source' || +v <= K.sizeCap())
     .forEach(([v, l]) => { const o = el('option', '', l); o.value = v; sizeSel.append(o); });
   sizeSel.onchange = () => { K.setOut(sizeSel.value); store('kodec.out', sizeSel.value); };
@@ -212,9 +211,29 @@
   if (Number.isFinite(savedShape)) state.shape = savedShape;
   K.paintCanvas();
 
+  // ------------------------------------------------------------ the welcome card and the readout
+  // The first thing on screen is an invitation to open a photo, until there is one or you choose type.
+  const welcome = () => { $('welcome').hidden = !(K.src.kind === 'text' && !K.media && !store('kodec.typeMode')); };
+  $('welcomeOpen').onclick = () => $('file').click();
+  $('welcomeType').onclick = () => { store('kodec.typeMode', true); welcome(); K.showPane('source'); $('textIn').focus(); };
+  K.on('source', welcome);
+  // the readout in the corner of the picture, like the line of settings on a camera's screen
+  const { STYLES, STOCKS } = window.KodecParams;
+  function hud() {
+    const p = state.params, E = K.engine, bits = [];
+    const look = state.look && state.look !== 'Original' ? state.look : p.stock > 0 ? STOCKS[Math.round(p.stock)] : '';
+    if (look) bits.push(look);
+    if (p.stStyle > 0) bits.push(STYLES[Math.round(p.stStyle)].name);
+    if (E.expW) bits.push(E.expW + '×' + E.expH);
+    $('hud').textContent = bits.join('  ·  ');
+  }
+  K.on('param', hud); K.on('source', hud); K.on('output', hud); K.on('looks', hud);
+
   // ------------------------------------------------------------ start
   paintText();
   useText();
+  welcome();
+  hud();
   idb((s) => s.get('fonts')).then(async (list) => {
     for (const f of list || []) await addFont(f.name, f.bytes, false).catch(() => {});
     paintFonts();

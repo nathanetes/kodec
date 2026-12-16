@@ -1,9 +1,10 @@
 // Kodec shader sources. Every pass carries the picture with its transparency (premultiplied RGBA),
 // so text and cut-outs stay cut out all the way to the export.
 //   PLACE   the source set on the canvas: scale, position, rotation
-//   WARP    scan drag, warp, misregistration and the pre grade
+//   WARP    lens distortion and colour fringing, scan drag, warp, misregistration and the pre grade
 //   GLITCH  four glitch slots (the same ones as Atlas CRT, with Erase in place of Freeze)
-//   FINISH  ink edges, glow, grade, colour effects, print, screen, texture, transparency, background
+//   FINISH  the digicam's sensor, ink edges, lens, glow, light, colour, film stock, photographic
+//           style, colour effects, print, screen, grain, dust, date stamp, transparency, background
 // The helpers, warp shapes, grade, colour effects, stipple, halftone, grain and dust come from Atlas CRT.
 (function () {
   const VERT = `#version 300 es
@@ -75,7 +76,7 @@ uniform vec2 uRes;
 uniform float uTime, uAspect;
 uniform float u_warp, u_warpType, u_warpScale, u_warpSpeed, u_warpTurb, u_warpStutter, u_warpEdge;
 uniform float u_drag, u_dragAxis, u_dragScale, u_dragJerk, u_dragSmear, u_dragSkew, u_dragJitter, u_dragSpeed, u_dragSeed;
-uniform float u_split, u_splitAngle;
+uniform float u_split, u_splitAngle, u_ca, u_dist;
 uniform float u_preExp, u_preBright, u_preContrast, u_preSat, u_preTemp, u_preTint, u_preHue;
 
 // Edges: what a warp finds when it reaches past the picture. Transparent, the edge pixels extended,
@@ -152,16 +153,31 @@ vec2 dragUv(vec2 uv, float t) {
   return vert ? vec2(s2, x) : vec2(x, s2);
 }
 
+// Lens distortion: barrel bulges the middle out, pincushion pulls it in. Measured against the
+// corner, so the corners stay where they are and nothing empty comes in from the edge.
+vec2 lensUv(vec2 uv) {
+  vec2 d = (uv - 0.5) * vec2(uAspect, 1.0);
+  float r2 = dot(d, d) / (0.25 * (uAspect * uAspect + 1.0));
+  float k = u_dist * 0.32;
+  float f = (1.0 - k * r2) / (1.0 - min(k, 0.0));
+  return 0.5 + (uv - 0.5) * f;
+}
+
 void main() {
   vec2 uv = vUv;
+  if (abs(u_dist) > 0.001) uv = lensUv(uv);
   if (u_warp > 0.001) uv = warpUv(uv, uTime);
   if (u_drag > 0.001 || abs(u_dragSkew) > 0.001 || u_dragJitter > 0.001) uv = dragUv(uv, uTime);
   vec4 c;
-  if (u_split > 0.001) {
+  if (u_split > 0.001 || u_ca > 0.001) {
     // misregistration: each ink lands a little off, as on a press out of register
     float a = radians(u_splitAngle);
     vec2 off = vec2(cos(a), sin(a) * uAspect) * u_split * 0.03;
-    vec4 r = samp(uv + off), g = samp(uv), b = samp(uv - off);
+    // colour fringing: red and blue focus at slightly different sizes, more toward the corners
+    vec2 d = uv - 0.5;
+    float r2 = dot(d * vec2(uAspect, 1.0), d * vec2(uAspect, 1.0));
+    vec2 fr = d * u_ca * 0.022 * (0.25 + r2 * 2.2);
+    vec4 r = samp(uv + off + fr), g = samp(uv), b = samp(uv - off - fr);
     c = vec4(r.r, g.g, b.b, max(g.a, max(r.a, b.a)));
   } else {
     c = samp(uv);
@@ -303,8 +319,9 @@ void main() {
 
   // ---------------------------------------------------------------- finish
   const FINISH = COMMON + `
-uniform sampler2D uPic, uA, uB, uC, uD, uE, uDry;   // A..E: the picture blurred, 1024 px across down to 64
+uniform sampler2D uPic, uA, uB, uC, uD, uE, uDry, uStamp;   // A..E: the picture blurred, 1024 px across down to 64
 uniform vec2 uOut;
+uniform vec4 uStampRect;   // where the date stamp sits: x, y, width, height on the picture
 uniform float uTime, uFrame, uAspect, uSplit, uScale;
 uniform float u_mix, u_opacity;
 uniform float u_spread, u_edgeSize, u_rough, u_roughSize, u_soften;
@@ -322,6 +339,9 @@ uniform float u_scan, u_scanCount, u_scanSoft, u_scanMode, u_mask, u_maskScale, 
 uniform float u_film, u_filmSize, u_filmColor, u_filmResp, u_filmVar, u_dust, u_scratch, u_dustOpacity, u_dustSize, u_dustSoft, u_dustHold;
 uniform float u_fibre, u_fibreScale, u_toner, u_tonerSize;
 uniform float u_knock, u_knockLevel, u_knockSoft, u_bg;
+uniform float u_hl, u_shd, u_wht, u_blk, u_clarity, u_fade, u_vib, u_stock, u_stockAmt;
+uniform float u_sharp, u_edgeBlur, u_vigSize, u_lowres, u_jpeg, u_ccd, u_noise, u_edgeSharp, u_ds;
+uniform float u_stStyle, u_stAmt, u_stTone, u_stColor;
 
 vec3 hueTurn(vec3 c, float a) { vec3 y = RGB2YIQ * c; y.yz = rot(a) * y.yz; return YIQ2RGB * y; }
 float bayer4(vec2 p) {
@@ -355,6 +375,112 @@ float screenAt(vec2 g, int type) {
   if (type == 2) return abs(f.x) + abs(f.y);                  // diamonds
   if (type == 3) return max(abs(f.x), abs(f.y)) * 2.0;        // squares
   return length(f) * 1.414;                                   // dots
+}
+
+// ---- develop: the tone curve a raw developer gives you
+vec3 develop(vec3 col, vec2 uv) {
+  float l = lum(col);
+  if (abs(u_clarity) > 0.001) {
+    // clarity: the difference from a wide blur, mostly in the midtones
+    float lb = lum(unpre(texture(uC, uv)));
+    col += (l - lb) * u_clarity * 1.4 * (1.0 - pow(abs(l * 2.0 - 1.0), 2.0));
+    l = lum(col);
+  }
+  float nl = l;
+  nl += u_shd * 0.32 * (1.0 - smoothstep(0.0, 0.6, l)) * (u_shd > 0.0 ? 1.0 - l : l + 0.15);
+  nl += u_hl * 0.38 * smoothstep(0.35, 1.0, l) * (u_hl > 0.0 ? 1.0 - l * 0.5 : 1.0);
+  nl += u_wht * 0.22 * smoothstep(0.55, 1.0, l);
+  nl += u_blk * 0.12 * (1.0 - smoothstep(0.0, 0.35, l));
+  if (abs(nl - l) > 1e-5) {
+    vec3 ratio = col * (max(nl, 0.0) / max(l, 0.02));
+    col = mix(col + (nl - l), ratio, smoothstep(0.02, 0.2, l));
+  }
+  if (abs(u_vib) > 0.001) {
+    float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b));
+    float s = clamp(mx - mn, 0.0, 1.0);
+    // vibrance pushes the quiet colours most and leaves the loud ones (and skin) mostly alone
+    float skin = smoothstep(0.2, 0.0, abs(col.r - col.g * 1.25 + 0.03)) * step(col.b, col.g);
+    col = mix(vec3(lum(col)), col, 1.0 + u_vib * (1.0 - s) * (u_vib > 0.0 ? 1.0 - skin * 0.6 : 1.0));
+  }
+  return max(col, 0.0);
+}
+
+// ---- film stocks: per-channel curves (where they cross the colour shifts), saturation,
+// tints in the shadows and highlights, the print's black and its white
+float sCurve(float x, float k, float piv) {
+  if (abs(k) < 0.001) return x;
+  float s = 5.5;
+  float lo = 1.0 / (1.0 + exp(s * piv)), hi = 1.0 / (1.0 + exp(-s * (1.0 - piv)));
+  float y = (1.0 / (1.0 + exp(-s * (x - piv))) - lo) / (hi - lo);
+  return mix(x, y, k);
+}
+vec3 filmStock(vec3 c, int i) {
+  vec3 gam = vec3(1.0), sh = vec3(0.0), hi = vec3(0.0), mw = vec3(0.299, 0.587, 0.114), mt = vec3(1.0);
+  float k = 0.0, sat = 1.0, lift = 0.0, white = 1.0, mono = 0.0;
+  if (i == 1)       { gam = vec3(0.95, 0.98, 1.05); k = 0.12; sat = 0.88; sh = vec3(-0.01, 0.012, 0.022); hi = vec3(0.03, 0.016, -0.012); lift = 0.035; white = 0.97; }   // Portrait 400
+  else if (i == 2)  { gam = vec3(0.9, 0.96, 1.12); k = 0.25; sat = 1.08; sh = vec3(0.012, 0.0, -0.02); hi = vec3(0.05, 0.032, -0.045); lift = 0.02; white = 0.98; }   // Gold 200
+  else if (i == 3)  { gam = vec3(0.98, 1.0, 1.0); k = 0.45; sat = 1.32; sh = vec3(0.0, 0.0, 0.02); hi = vec3(0.02, 0.01, -0.01); }                                   // Vivid 100
+  else if (i == 4)  { gam = vec3(1.03, 0.95, 1.0); k = 0.3; sat = 1.05; sh = vec3(-0.02, 0.022, 0.01); hi = vec3(0.02, 0.0, 0.02); lift = 0.02; }                    // Green 400
+  else if (i == 5)  { gam = vec3(1.08, 1.0, 0.88); k = 0.3; sat = 0.95; sh = vec3(-0.03, 0.005, 0.045); hi = vec3(0.035, 0.0, -0.025); lift = 0.03; }                // Tungsten 800T
+  else if (i == 6)  { gam = vec3(0.94, 1.02, 1.07); k = 0.55; sat = 1.2; sh = vec3(0.005, -0.005, -0.005); hi = vec3(0.03, 0.012, -0.02); white = 0.99; }          // Slide 64
+  else if (i == 7)  { gam = vec3(1.0, 0.96, 0.98); k = 0.55; sat = 1.5; sh = vec3(0.0, 0.0, 0.025); hi = vec3(0.0, 0.012, 0.0); }                                   // Slide 50
+  else if (i == 8)  { gam = vec3(1.0, 0.98, 0.94); k = -0.25; sat = 0.8; sh = vec3(-0.02, 0.025, 0.055); hi = vec3(0.04, 0.03, 0.0); lift = 0.09; white = 0.94; } // Instant
+  else if (i == 9)  { gam = vec3(0.95, 1.07, 0.95); k = 0.1; sat = 0.75; sh = vec3(0.035, -0.02, 0.045); hi = vec3(0.02, 0.04, -0.035); lift = 0.07; white = 0.93; } // Expired
+  else if (i == 10) { mono = 1.0; mw = vec3(0.3, 0.59, 0.11); k = 0.45; lift = 0.02; mt = vec3(1.0, 0.99, 0.97); }                                                  // Mono 400
+  else if (i == 11) { mono = 1.0; mw = vec3(0.24, 0.56, 0.2); k = 0.3; mt = vec3(1.0); }                                                                              // Mono 100
+  else if (i == 12) { gam = vec3(0.93, 0.98, 1.06); k = 0.35; sat = 1.15; sh = vec3(-0.02, 0.022, 0.0); hi = vec3(0.045, 0.022, -0.022); lift = 0.03; }            // Disposable
+  else if (i == 13) { mono = 1.0; mw = vec3(0.3, 0.59, 0.11); k = 0.2; lift = 0.05; white = 0.95; mt = vec3(1.1, 0.93, 0.7); }                                    // Sepia Print
+  else if (i == 14) { gam = vec3(1.02, 1.0, 0.93); k = 0.35; sat = 1.2; sh = vec3(0.0, 0.0, 0.03); hi = vec3(-0.01, 0.0, 0.02); white = 1.06; }                   // CCD Sensor
+  vec3 x = clamp(c, 0.0, 1.0);
+  if (mono > 0.5) x = vec3(dot(x, mw));
+  x = pow(x, gam);
+  vec3 y = vec3(sCurve(x.r, k, 0.46), sCurve(x.g, k, 0.46), sCurve(x.b, k, 0.46));
+  if (mono > 0.5) {
+    float m = y.g;
+    y = mix(vec3(m), m * mt, smoothstep(0.0, 0.5, m) * (1.0 - smoothstep(0.7, 1.0, m)) + 0.35) ;
+    y = min(y, vec3(1.0));
+  }
+  float l = lum(y);
+  y += sh * (1.0 - smoothstep(0.0, 0.55, l)) + hi * smoothstep(0.45, 1.0, l);
+  y = mix(vec3(lum(y)), y, sat);
+  y = lift + y * (white - lift);
+  return max(y, 0.0);
+}
+
+// ---- photographic styles: an undertone or mood (Palette scales it), then Tone and Color
+vec3 photoStyle(vec3 c) {
+  int i = int(u_stStyle + 0.5);
+  vec3 tS = vec3(1.0), tH = vec3(1.0);
+  float sat = 1.0, con = 1.0, bri = 0.0, mono = 0.0;
+  if (i == 1)       { tH = vec3(1.06, 1.0, 0.9); tS = vec3(1.04, 0.99, 0.92); }              // Amber
+  else if (i == 2)  { tH = vec3(1.06, 1.03, 0.86); tS = vec3(1.02, 1.0, 0.9); sat = 1.05; }  // Gold
+  else if (i == 3)  { tH = vec3(1.07, 0.98, 0.95); tS = vec3(1.05, 0.96, 0.98); }            // Rose Gold
+  else if (i == 4)  { tH = vec3(0.98, 1.0, 1.03); tS = vec3(0.98, 1.0, 1.03); sat = 0.94; }  // Neutral
+  else if (i == 5)  { tH = vec3(1.02, 0.97, 1.07); tS = vec3(0.97, 0.97, 1.07); }            // Cool Rose
+  else if (i == 6)  { sat = 1.32; con = 1.1; }                                                // Vibrant
+  else if (i == 7)  { sat = 0.9; con = 0.94; bri = 0.02; }                                    // Natural
+  else if (i == 8)  { sat = 1.06; con = 0.9; bri = 0.06; tH = vec3(1.02, 1.02, 1.0); }       // Luminous
+  else if (i == 9)  { sat = 0.85; con = 1.32; bri = -0.04; tS = vec3(0.96, 0.99, 1.04); }    // Dramatic
+  else if (i == 10) { sat = 0.7; con = 0.8; bri = 0.02; }                                     // Quiet
+  else if (i == 11) { tH = vec3(1.08, 1.0, 0.88); tS = vec3(1.06, 0.98, 0.9); con = 0.95; sat = 0.9; } // Cozy
+  else if (i == 12) { sat = 0.8; con = 0.8; bri = 0.07; tS = vec3(1.0, 1.0, 1.06); tH = vec3(1.03, 1.0, 1.04); } // Ethereal
+  else if (i == 13) { sat = 0.75; con = 0.9; bri = 0.02; tH = vec3(1.05, 1.0, 0.88); tS = vec3(0.96, 1.0, 1.05); } // Vintage
+  else if (i == 14) { mono = 1.0; con = 0.88; bri = 0.03; }                                   // Muted B&W
+  else if (i == 15) { mono = 1.0; con = 1.45; }                                               // Stark B&W
+  float a = u_stAmt, l = lum(c);
+  if (mono > 0.5) c = mix(c, vec3(l), a);
+  c = mix(vec3(lum(c)), c, mix(1.0, sat, a));
+  c *= mix(vec3(1.0), mix(tS, tH, smoothstep(0.1, 0.9, l)), a);
+  c = max((c - 0.5) * mix(1.0, con, a) + 0.5 + bri * a, 0.0);
+  // Tone: up lifts the shadows and opens the picture, down deepens it
+  float t = u_stTone;
+  if (abs(t) > 0.001) {
+    c = pow(c, vec3(exp2(-t * 0.5)));
+    if (t < 0.0) c = mix(c, c * c * (3.0 - 2.0 * min(c, 1.0)), -t * 0.45);
+  }
+  // Color: right is richer, left is quieter
+  if (abs(u_stColor) > 0.001) c = mix(vec3(lum(c)), c, 1.0 + u_stColor * (u_stColor > 0.0 ? 0.55 : 0.8));
+  return max(c, 0.0);
 }
 
 vec3 colorFx(vec3 col, vec2 uv, float t) {
@@ -436,10 +562,58 @@ vec3 colorFx(vec3 col, vec2 uv, float t) {
   return col;
 }
 
+// the digicam's small sensor, upscaled: the picture read at a coarser grid. lowPx is that
+// grid's pixel in output pixels, 1 when Low Resolution is off.
+float lowPx() { return u_lowres > 0.001 ? max(1.0, uOut.y / mix(1100.0, 150.0, pow(u_lowres, 0.7))) : 1.0; }
+
 void main() {
   vec2 uv = vUv, aq = uv * vec2(uAspect, 1.0);
   float t = uTime;
   vec4 P = texture(uPic, uv);
+  float lp = lowPx();
+  if (lp > 1.001) {
+    vec2 cell = uOut / lp;
+    vec2 q = (floor(uv * cell) + 0.5) / cell;
+    // between the coarse pixels the picture is upscaled smoothly, the way a camera's preview did it
+    vec4 blocky = textureLod(uPic, q, log2(lp));
+    vec4 smooth_ = textureLod(uPic, uv, log2(lp));
+    P = mix(smooth_, blocky, 0.65);
+  }
+  // JPEG: 8×8 blocks keep their average and lose the fine steps inside them, and colour is held
+  // at half the resolution, in 16×16 blocks
+  if (u_jpeg > 0.001) {
+    // blocks are a 2003 camera's: 8 of its pixels, on a picture about 1200 pixels tall
+    float bp = 8.0 * max(lp, uOut.y / 1200.0) * mix(1.0, 1.5, u_jpeg);
+    vec2 cells = uOut / bp;
+    vec2 bc = (floor(uv * cells) + 0.5) / cells;
+    vec3 avg = unpre(textureLod(uPic, bc, log2(bp)));
+    vec3 ch = unpre(textureLod(uPic, (floor(uv * cells * 0.5) + 0.5) / (cells * 0.5), log2(bp * 2.0)));
+    vec3 c = unpre(P);
+    float steps = mix(40.0, 3.0, u_jpeg);
+    vec3 ac = floor((c - avg) * steps + 0.5) / steps;
+    vec3 q = avg + ac;
+    vec3 yq = RGB2YIQ * q, yc = RGB2YIQ * ch;
+    yq.yz = mix(yq.yz, yc.yz, smoothstep(0.0, 0.6, u_jpeg));
+    // ringing: a faint ripple along the block edges where the block has detail
+    vec2 f = fract(uv * cells);
+    float edge = max(abs(f.x - 0.5), abs(f.y - 0.5)) * 2.0;
+    yq.x += (hash12(floor(uv * cells) + 3.1) - 0.5) * u_jpeg * 0.05 * smoothstep(0.6, 1.0, edge) * length(ac) * 6.0;
+    P = vec4(max(YIQ2RGB * yq, 0.0) * P.a, P.a);
+  }
+  // Sharpness: unsharp mask up, soft focus (the blur glowing through) down. Oversharpen is the
+  // digicam's: a wider radius, so every edge gets a light and a dark halo.
+  if (u_sharp > 0.001) P = max(P + (P - texture(uA, uv)) * u_sharp * 1.6, 0.0);
+  else if (u_sharp < -0.001) { vec4 sb = mix(texture(uA, uv), texture(uB, uv), 0.5); P = mix(P, max(P, sb) * 0.5 + sb * 0.5, -u_sharp * 0.85); }
+  if (u_edgeSharp > 0.001) P = max(P + (P - texture(uB, uv)) * u_edgeSharp * 1.8, 0.0);
+  P.rgb = min(P.rgb, vec3(P.a));
+  // Edge Blur: cheap glass, sharp in the middle and smeared toward the corners
+  if (u_edgeBlur > 0.001) {
+    vec2 ph = (uv * 2.0 - 1.0);
+    float r = length(ph * vec2(uAspect, 1.0)) / length(vec2(uAspect, 1.0));
+    float m = smoothstep(0.35, 1.05, r) * u_edgeBlur;
+    vec4 eb = m < 0.5 ? mix(texture(uA, uv), texture(uB, uv), m * 2.0) : mix(texture(uB, uv), texture(uC, uv), m * 2.0 - 1.0);
+    P = mix(P, eb, smoothstep(0.0, 0.25, m));
+  }
 
   // Ink & Edge: the shape's outline redrawn from a blurred copy. Spread swells it like ink soaking
   // into paper or chokes it back; Rough breaks the edge up; Soften feathers it.
@@ -465,24 +639,60 @@ void main() {
     vec4 core = mix(gB, gC, u_glowSize), tail = mix(gD, gE, u_glowSize);
     float gate = smoothstep(u_glowThresh * 0.9 - 0.02, u_glowThresh * 0.9 + 0.3, lum(max(unpre(core), unpre(tail))));
     vec3 light = (core.rgb * 1.0 + tail.rgb * 0.8) * gate * u_glow;
-    light += gD.rgb * u_haloColor * smoothstep(0.2, 0.9, lum(unpre(gD))) * u_halation * 1.8;
+    // halation: light bouncing back through the film base, a red rim where a highlight meets
+    // something darker, not a wash over everything bright
+    float lb = lum(unpre(mix(gC, gD, 0.5))), lc = lum(col);
+    float rim = smoothstep(0.55, 0.95, lb) * clamp((lb - lc) * 2.6 + 0.06, 0.0, 1.0);
+    light += u_haloColor * rim * u_halation * 1.5 * max(gC.a, gD.a);
     vec3 pm = col * a;
     pm = pm + light * (1.0 - 0.6 * pm);
     a = a + clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0) * (1.0 - a);
     col = a > 0.0005 ? pm / a : vec3(0.0);
   }
 
-  // grade: exposure, contrast, brightness and colour, then split toning, gradient map and curves
+  // CCD smear: a bright light bleeds up and down its whole column, the purple-white streak of a
+  // pocket camera pointed at a lamp
+  if (u_ccd > 0.001) {
+    // only the lights that clip feed it, and a column already bright all the way (a sky) adds
+    // little: what shows is the streak above and below a lamp against something darker
+    float sm = 0.0, mean = 0.0;
+    for (int i = 0; i < 28; i++) {
+      float y = (float(i) + 0.5) / 28.0;
+      vec4 s = texture(uB, vec2(uv.x, y));
+      float h = pow(smoothstep(0.9, 1.0, lum(unpre(s)) * s.a), 2.0);
+      sm += h * (0.3 + 0.7 * exp(-abs(y - uv.y) * 9.0));
+      mean += h;
+    }
+    sm = sm / 28.0 * 6.0 * (1.0 - smoothstep(0.35, 0.9, mean / 28.0));
+    vec3 streak = vec3(0.9, 0.78, 1.0) * sm * u_ccd * (1.0 - lum(col) * 0.8);
+    vec3 pm = col * a + streak;
+    a = a + clamp(max(streak.r, max(streak.g, streak.b)), 0.0, 1.0) * (1.0 - a);
+    col = a > 0.0005 ? pm / a : vec3(0.0);
+  }
+
+  // develop: exposure, contrast, brightness and colour, the tone curve and vibrance
   col = basicGrade(col, u_postExp, u_bright, u_contrast, u_sat, u_temp, u_tintGM, u_hue);
+  col = develop(col, uv);
   vec3 shC = hue2rgb(u_shHue / 360.0), hiC = hue2rgb(u_hiHue / 360.0);
   float l = lum(col);
   col += (shC - 0.5) * u_shAmt * 0.5 * (1.0 - smoothstep(0.0, 0.6, l));
   col += (hiC - 0.5) * u_hiAmt * 0.5 * smoothstep(0.4, 1.0, l);
-  if (u_gmap > 0.001) col = mix(col, gradientMap(smoothstep(0.0, 1.0, l), shC, hiC), u_gmap);
-  if (u_cross > 0.001) col = mix(col, vec3(smoothstep(0.05, 0.95, col.r), col.g * 0.9 + 0.05, col.b * 0.7 + 0.15), u_cross);
   col = max(col, 0.0);
   col = u_lift >= 0.0 ? col * (1.0 - u_lift) + u_lift : max(col + u_lift, 0.0) / (1.0 + u_lift);
   col = pow(col, vec3(1.0 / u_gamma));
+  // film stock, then the matte of a faded print, then the photographic style on top
+  int stock = int(u_stock + 0.5);
+  if (stock > 0 && u_stockAmt > 0.001) col = mix(col, filmStock(col, stock), u_stockAmt);
+  if (u_fade > 0.001) {
+    float f = u_fade;
+    col = mix(col, 0.06 + col * 0.9 + 0.1 * f * (1.0 - col), f);
+    col = mix(col, vec3(lum(col)), f * 0.18);
+  }
+  col = photoStyle(col);
+  l = lum(col);
+  if (u_gmap > 0.001) col = mix(col, gradientMap(smoothstep(0.0, 1.0, l), shC, hiC), u_gmap);
+  if (u_cross > 0.001) col = mix(col, vec3(smoothstep(0.05, 0.95, col.r), col.g * 0.9 + 0.05, col.b * 0.7 + 0.15), u_cross);
+  col = max(col, 0.0);
   if (u_solar > 0.001) col = mix(col, 1.0 - abs(1.0 - 2.0 * col), u_solar);
   if (u_poster > 0.001) { float lv = mix(24.0, 2.0, u_poster); col = floor(col * lv + 0.5) / lv; }
   col = mix(col, 1.0 - col, u_invert);
@@ -514,8 +724,22 @@ void main() {
     col = phc * lt + max(lt - 0.75, 0.0) * 0.8 * (vec3(1.0) - phc);
   }
   if (u_vignette > 0.001) {
+    // natural falloff: darker in the corners, a little warmer and less saturated as it goes
     vec2 ph = (uv * 2.0 - 1.0) * vec2(uAspect, 1.0);
-    col *= 1.0 - u_vignette * 0.75 * smoothstep(0.3, 1.0, dot(ph, ph) / (uAspect * uAspect + 1.0));
+    float r = sqrt(dot(ph, ph) / (uAspect * uAspect + 1.0));
+    float v = smoothstep(mix(0.85, 0.05, u_vigSize), 1.15, r) * u_vignette;
+    col *= 1.0 - v * 0.82;
+    col = mix(col, vec3(lum(col)), v * 0.25);
+  }
+  // sensor noise: blotchy colour noise, strongest in the shadows
+  if (u_noise > 0.001) {
+    float np = max(lp, uOut.y / 1300.0);
+    vec2 g = floor(gl_FragCoord.xy / np) + uFrame * 17.0;
+    vec3 n = vec3(hash12(g), hash12(g + 31.7), hash12(g + 67.1)) - 0.5;
+    vec3 blot = vec3(vnoise(g * 0.35), vnoise(g * 0.35 + 9.0), vnoise(g * 0.35 + 21.0)) - 0.5;
+    float lc = lum(col);
+    vec3 nn = (n.x * 0.5 + (n - n.x) * 0.9 + blot * 0.7);
+    col += nn * u_noise * 0.22 * (1.25 - lc);
   }
 
   // film stock: grain that clumps and breathes, dust and straight scratches
@@ -571,6 +795,19 @@ void main() {
     }
   }
   col = max(col, 0.0);
+
+  // the date stamp, exposed onto the picture: its light adds, so it glows on dark and fades on white
+  if (u_ds > 0.5) {
+    vec2 q = (uv - uStampRect.xy) / uStampRect.zw;
+    if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) {
+      vec4 s = texture(uStamp, q);
+      vec3 lit = 1.0 - (1.0 - col) * (1.0 - min(s.rgb * 1.15, 1.0));
+      // on a bright sky the LEDs would vanish; keep enough of their colour to read
+      vec3 ink = s.a > 0.001 ? s.rgb / s.a : vec3(0.0);
+      col = mix(lit, ink * 0.92, s.a * 0.4 * smoothstep(0.45, 0.95, lum(col)));
+      a = max(a, s.a);
+    }
+  }
 
   // Transparency: clear the light or the dark parts, so only the ink (or only the light) is left
   int knock = int(u_knock + 0.5);

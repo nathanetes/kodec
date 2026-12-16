@@ -1,24 +1,24 @@
 # Kodec
 
-A creative effect engine for type and photos, and the graphics side of [Atlas CRT](https://atlas-crt.nathanetes.com). Set words or open a picture, run it through scan drag, warps, ink edges, stipple, halftone, grain, glow and color, and save a PNG that keeps its transparent background.
+A darkroom in the browser for photos and type. Open a picture (or set some words), give it a film stock, a lens, a 2003 pocket camera or a print process, lay a photographic style on top, and save a PNG or JPEG. Type keeps its transparent background all the way to the PNG.
 
 It runs entirely in the browser: open `index.html` from any static server. Nothing is uploaded.
 
 ## What's in it
 
-- **Source**: text set in any font on the computer or a font file you load (weight, tracking, width, slant, outline), or a photo or video. Scale, position and rotation on a canvas of any shape, up to 6000 px.
-- **Scan Drag**: the page moved while the scanner was reading it.
-- **Warp**: flow, liquid, waves, ripple, swirl, mirror fold, pinch, arch and squeeze.
-- **Ink & Edge**: ink spread and choke, rough photocopy edges, soft edges, misregistration.
-- **Color**: pre grade, grade, split toning, gradient maps, channel mixer, burn, iridescence, light leaks.
-- **Stipple & Print**: stipple, screen print, halftone screens (dots, lines, diamonds, squares) and dither.
-- **Screen, Glow, Grain & Texture**: scanlines that can cut through the shape, a phosphor grid, glow, film grain, dust, paper fibre and toner.
-- **Glitch**: four slots, including Erase, which cuts bands out of the picture.
-- **Transparency**: clear the light or dark areas so only the ink is left.
-- Every slider can be animated with keyframes or an LFO, looks can be saved, exported and imported, and the timeline exports as video.
+- **Photographic styles**, as in the iPhone camera: a strip of live previews (Standard, Amber, Gold, Rose Gold, Neutral, Cool Rose, Vibrant, Natural, Luminous, Dramatic, Quiet, Cozy, Ethereal, Vintage, Muted B&W, Stark B&W), a Tone and Color pad, and Palette for how much of the style you get. A style sits on top of any look.
+- **Looks** with live thumbnails of your own picture: Film, Y2K, Photo, Color, Print, Type and Glitch, plus your own saved looks (import and export as files).
+- **Light**: exposure, contrast, highlights, shadows, whites, blacks, clarity and fade.
+- **Color**: a white balance pad, vibrance, saturation, and color wheels for the shadows and highlights.
+- **Film**: 14 stocks (Portrait 400, Gold 200, Vivid 100, Green 400, Tungsten 800T, Slide 64, Slide 50, Instant, Expired, Mono 400, Mono 100, Disposable, Sepia Print, CCD Sensor), grain and halation.
+- **Lens**: sharpness and soft focus, color fringing, barrel and pincushion distortion, edge blur, vignette and bloom.
+- **Digicam**: low resolution, JPEG blocks, CCD smear, sensor noise, oversharpening and an orange seven-segment date stamp.
+- **Effects**: gradient maps, cross processing, light leaks, burn, iridescence, channel mixer, dust and scratches, paper fibre, stipple, halftone, dither and screen.
+- **Type & shape**: ink spread and rough edges, scan drag, warps, four glitch slots and transparency.
+- Hold **Original** (or `\`) to see the untouched picture, or split it with Compare.
 
-## Where it came from
+## Files
 
-The interface (controls, timeline, history, settings, exporter) and many of the effects are Atlas CRT's, carried over to a new engine that keeps transparency through every pass. The two are separate apps with separate saved looks.
+`src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/rack.js` (the panels), `src/style.js` (the Style tab and thumbnails), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js` and `src/export.js`.
 
-Files: `src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls and factory looks), `src/source.js` (the Source tab and the type setter), `src/app.js` (the loop), and Atlas's panels in `rack.js`, `timeline.js`, `automation.js`, `history.js`, `settings.js`, `export.js` and `mp4.js`.
+Kodec began as the graphics side of [Atlas CRT](https://atlas-crt.nathanetes.com), which keeps the video, the timeline and the automation.
