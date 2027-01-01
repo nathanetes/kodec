@@ -1,2 +1,4 @@
 .DS_Store
 .claude/
+mac/node_modules/
+mac/out/

@@ -1,0 +1,17 @@
+{
+  "name": "kodec",
+  "productName": "Kodec",
+  "version": "0.3.1",
+  "private": true,
+  "description": "Kodec as a Mac app",
+  "author": "Nathan Etes",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "make": "node make.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}
