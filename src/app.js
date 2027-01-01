@@ -3,7 +3,7 @@
 // in pads.js, the Source tab and the type setter in source.js, the date stamp in stamp.js, the
 // interface settings in settings.js and saving in export.js.
 (function () {
-  const { MACROS, GROUPS, DEFAULTS, BY_KEY } = window.KodecParams;
+  const { MACROS, DEFAULTS, BY_KEY } = window.KodecParams;
   const $ = (id) => document.getElementById(id);
   const canvas = $('out');
   const K = (window.Kodec = {});
@@ -24,7 +24,8 @@
 
   const state = (K.state = {
     params: { ...DEFAULTS },
-    enabled: Object.fromEntries(GROUPS.map((g) => [g.id, true])),
+    enabled: window.KodecFx.enabledOf(null), // effect -> false when it's switched off in the chain
+    chain: {}, // effects that stay in the chain even while they do nothing
     look: null,
     out: 'source', // the long side of the export in pixels, or 'source' (a photo's own size; 3000 for type)
     shape: 0,      // canvas shape, width over height; 0 keeps the source's
@@ -107,8 +108,8 @@
 
   // how this person has arranged the interface
   K.ui = Object.assign({
-    theme: 'darkroom', accent: '', textSize: 1, rackSide: 'right', rackW: 388,
-    modOrder: [], modHidden: [], pinned: [], backdrop: 'dark',
+    theme: 'darkroom', accent: '', textSize: 1, rackSide: 'right', rackW: 356, browserW: 316,
+    backdrop: 'dark',
   }, store('kodec.ui') || {});
   K.saveUi = () => store('kodec.ui', K.ui);
 
@@ -131,10 +132,7 @@
         p[k] = clamp(c, n + (p[k] - n) * f);
       }
     }
-    for (const g of GROUPS) {
-      if (enabled[g.id]) continue;
-      for (const c of g.controls) if (c.n !== undefined) p[c.k] = c.n;
-    }
+    for (const f of window.KodecFx.LIST) if (enabled[f.id] === false) for (const k of f.keys) if (BY_KEY[k].n !== undefined) p[k] = BY_KEY[k].n;
     return p;
   };
   K.effective = () => K.effectiveOf(state.params, state.enabled);
