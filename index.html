@@ -11,16 +11,17 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/styles.css?v=0.3">
-<link rel="stylesheet" href="src/finish.css?v=0.3">
-<link rel="stylesheet" href="src/metal.css?v=0.3">
-<link rel="stylesheet" href="src/kodec.css?v=0.3.1">
+<link rel="stylesheet" href="src/styles.css?v=0.3.2">
+<link rel="stylesheet" href="src/finish.css?v=0.3.2">
+<link rel="stylesheet" href="src/metal.css?v=0.3.2">
+<link rel="stylesheet" href="src/kodec.css?v=0.3.2">
+<link rel="stylesheet" href="src/plain.css?v=0.3.2">
 <script>
   // the saved appearance, before anything paints (Settings changes it later)
   (function () {
     var r = document.documentElement;
     window.kodecAppearance = function (ui) {
-      r.dataset.theme = 'metal';
+      r.dataset.theme = ui.look === 'light' || ui.look === 'dark' ? ui.look : 'metal';
       r.style.setProperty('--t', ui.textSize || 1);
       r.dataset.rack = ui.rackSide || 'right';
       r.style.setProperty('--rack-w', (ui.rackW || 356) + 'px');
@@ -44,13 +45,8 @@
         <button class="nav-icon" id="historyBtn" type="button" aria-label="History" title="History: go back to any point in this session" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><use href="#i-clock"/></svg></button>
       </div>
       <div class="tool-group">
-        <button class="nav-link fin-btn" id="metalBtn" type="button" aria-pressed="false" title="Change the metal, the dials and the buttons">Metal</button>
         <button class="nav-link" id="toolsBtn" type="button" aria-expanded="false">Tools</button>
         <button class="nav-icon" id="settingsBtn" type="button" aria-label="Settings" title="Appearance and layout"><svg class="i" viewBox="0 0 24 24"><use href="#i-sliders"/></svg></button>
-        <button class="nav-icon" id="themeBtn" type="button" aria-label="Switch between light and dark appearance" title="Appearance">
-          <svg class="i theme-light" viewBox="0 0 24 24"><use href="#i-moon"/></svg>
-          <svg class="i theme-dark" viewBox="0 0 24 24"><use href="#i-sun"/></svg>
-        </button>
       </div>
       <button class="nav-link nav-open" id="openBtn" type="button"><svg class="i" viewBox="0 0 24 24"><use href="#i-photo"/></svg>Open</button>
       <input type="file" id="file" accept="image/*,.ttf,.otf,.woff,.woff2" hidden>
@@ -195,7 +191,7 @@
 
     <div class="resizer resizer-x" id="rackResize" role="separator" aria-orientation="vertical" aria-label="Resize controls"></div>
 
-    <aside class="rack" id="rack" aria-label="Effect chain" data-metal="graphite" data-dial="white" data-key="black">
+    <aside class="rack lit" id="rack" aria-label="Effect chain" data-metal="white" data-dial="white" data-key="black">
       <div class="panel-head chain-head">
         <h2>Effect Chain</h2>
         <span id="chainCount"></span>
@@ -299,16 +295,14 @@
 <script src="src/engine.js?v=0.3"></script>
 <script src="src/params.js?v=0.3"></script>
 <script src="src/effects.js?v=0.3"></script>
-<script src="src/app.js?v=0.3"></script>
+<script src="src/app.js?v=0.3.2"></script>
 <script src="src/history.js?v=0.3"></script>
 <script src="src/pads.js?v=0.3"></script>
 <script src="src/rack.js?v=0.3"></script>
 <script src="src/style.js?v=0.3"></script>
 <script src="src/source.js?v=0.3"></script>
 <script src="src/stamp.js?v=0.3"></script>
-<script src="src/settings.js?v=0.3"></script>
-<script src="src/finish-parts.js?v=0.3"></script>
-<script src="src/finish.js?v=0.3"></script>
+<script src="src/settings.js?v=0.3.2"></script>
 <script src="src/export.js?v=0.3"></script>
 </body>
 </html>
