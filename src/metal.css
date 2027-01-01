@@ -19,7 +19,6 @@
   color-scheme: dark;
 }
 body { background: #0a0a0b; }
-#themeBtn { display: none; }
 
 /* ---------------------------------------------------------------- the plates */
 .nav, .browser, .rack, .timeline, .sheet { position: relative; isolation: isolate; }

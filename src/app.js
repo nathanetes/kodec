@@ -108,7 +108,7 @@
 
   // how this person has arranged the interface
   K.ui = Object.assign({
-    theme: 'darkroom', accent: '', textSize: 1, rackSide: 'right', rackW: 356, browserW: 316,
+    look: 'metal', textSize: 1, rackSide: 'right', rackW: 356, browserW: 316,
     backdrop: 'dark',
   }, store('kodec.ui') || {});
   K.saveUi = () => store('kodec.ui', K.ui);

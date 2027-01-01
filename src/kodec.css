@@ -83,10 +83,12 @@
 .ctl-value { font-family: var(--font); }
 .dock-btn span { font-size: var(--fs-1); }
 @media (max-width: 480px) { .nav-open .i, #exportBtn .i { display: none; } }
+@media (max-width: 480px) { .sheet-body { padding-inline: 12px; } .set-group { grid-template-columns: minmax(0, 1fr); } .set-row { gap: 10px; } .set-row > :first-child { flex: 0 0 auto; } .set-row .segment { padding-inline: 6px; } }
 @font-face { font-family: "VT323"; src: url(../media/metal/vt323.woff2) format("woff2"); font-display: swap; }
 
 /* Kodec's burnt titanium stops early in the heat: straw, gold, copper, a touch of rose */
 [data-metal="burnt"] { --plate: linear-gradient(104deg, #8d7440, #96683a 28%, #90533a 56%, #7c4645 80%, #684353); --plate-flat: #88573c; }
 [data-key="burnt"] { --key: linear-gradient(104deg, #c69a50, #b87843 42%, #a05a47 74%, #85505d); }
-[data-dial="burnt"] { --cap-edge: linear-gradient(180deg, #f5d69c, #b0713f 45%, #5d3437); --grip: linear-gradient(150deg, #eac07a, #b06c42 55%, #85505d);
+/* the big dial wears it too */
+[data-dial="burnt"], #master .ctl-box:first-child .knob { --cap-line: #fff3e2; --cap-lit: 0.3; --cap-edge: linear-gradient(180deg, #f5d69c, #b0713f 45%, #5d3437); --grip: linear-gradient(150deg, #eac07a, #b06c42 55%, #85505d);
   --cap-face: conic-gradient(from 300deg, #d6a657, #bd7d44 20%, #a25e43 42%, #8a5056 58%, #a25e43 74%, #bd7d44 88%, #d6a657); --cap-side: #b0743f; --cap-dark: #4f2f27; }
