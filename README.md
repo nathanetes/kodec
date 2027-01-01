@@ -23,6 +23,24 @@ It runs entirely in the browser: open `index.html` from any static server. Nothi
 
 `src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/effects.js` (the effects in the browser and the controls each one brings), `src/rack.js` (the browser, the chain and the dials), `src/style.js` (the Style tab and thumbnails), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js`, `src/export.js`, `src/metal.css` and `src/kodec.css` (the look), and `src/finish.css`, `src/finish.js` and `src/finish-parts.js` (the Metal tray and the starting finish).
 
+## The Mac app
+
+`mac/` turns the website's own files into an app for Macs with Apple silicon, on macOS 13 or newer. It works without the internet.
+
+To make the app, install Node 22 or newer and run this on a Mac:
+
+```bash
+cd mac && npm install && npm run make
+```
+
+`Kodec-mac.zip` lands in `mac/out`. Run it again after changing the website, so the app catches up. `npm start` opens it without packaging.
+
+The app isn't registered with Apple, so a Mac warns about it the first time. Try to open it once, then choose **Open Anyway** in System Settings, Privacy & Security.
+
+Looks you saved on the website stay there. Export them on the website and import them in the app to bring them over.
+
+## Credits
+
 The interface is set in Space Mono, and VT323 is one of the type faces. Both are served from the site, with their licenses in `docs/licenses`.
 
 Kodec began as the graphics side of [Atlas CRT](https://atlas-crt.nathanetes.com), which keeps the video, the timeline and the automation.
