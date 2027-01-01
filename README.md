@@ -15,10 +15,14 @@ It runs entirely in the browser: open `index.html` from any static server. Nothi
 - **Digicam**: low resolution, JPEG blocks, CCD smear, sensor noise, oversharpening and an orange seven-segment date stamp.
 - **Effects**: gradient maps, cross processing, light leaks, burn, iridescence, channel mixer, dust and scratches, paper fibre, stipple, halftone, dither and screen.
 - **Type & shape**: ink spread and rough edges, scan drag, warps, four glitch slots and transparency.
+- **An effects browser and an effect chain.** Every effect is listed on the left with a live preview of your own picture. Drag one into the chain on the right, drop it on the picture, or double-click it. Each card in the chain holds that effect's controls, a switch and a way to take it out. Search finds an effect by its name or by any control in it.
+- **Metal** in the top bar opens a tray of metals, dials and buttons. Drag one onto the top bar, a panel or the big dial, or double-click it to use it everywhere. Your finish is kept in your browser.
 - Hold **Original** (or `\`) to see the untouched picture, or split it with Compare.
 
 ## Files
 
-`src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/rack.js` (the panels), `src/style.js` (the Style tab and thumbnails), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js` and `src/export.js`.
+`src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/effects.js` (the effects in the browser and the controls each one brings), `src/rack.js` (the browser, the chain and the dials), `src/style.js` (the Style tab and thumbnails), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js`, `src/export.js`, `src/metal.css` and `src/kodec.css` (the look), and `src/finish.css`, `src/finish.js` and `src/finish-parts.js` (the Metal tray and the starting finish).
+
+The interface is set in Space Mono, and VT323 is one of the type faces. Both are served from the site, with their licenses in `docs/licenses`.
 
 Kodec began as the graphics side of [Atlas CRT](https://atlas-crt.nathanetes.com), which keeps the video, the timeline and the automation.

@@ -10,7 +10,7 @@
 
   let steps = [], at = -1, label = '', timer = 0, down = false;
 
-  const snap = () => JSON.stringify({ params: state.params, enabled: state.enabled, look: state.look, text: state.text });
+  const snap = () => JSON.stringify({ params: state.params, enabled: state.enabled, chain: state.chain, look: state.look, text: state.text });
 
   function settle() {
     clearTimeout(timer);
@@ -97,6 +97,7 @@
   });
 
   K.history = {
+    undo,
     note(l) { label = l; settle(); },
     // start the stack from what's on screen now
     reset() {

@@ -57,8 +57,9 @@
     ctx.clearRect(0, 0, w, h);
     ctx.drawImage(tcv, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h);
   }
-  function renderThumb(params, ctx) {
-    const p = K.effectiveOf(params, state.enabled);
+  const ALL_ON = window.KodecFx.enabledOf(null);
+  function renderThumb(params, ctx, enabled = state.enabled) {
+    const p = K.effectiveOf(params, enabled);
     T.render(p, K.timeNow(), K.frameNow(), { uSplit: -1 });
     cover(ctx, ctx.canvas.width, ctx.canvas.height);
   }
@@ -162,8 +163,7 @@
     if (!raw || typeof raw.name !== 'string' || !raw.p || typeof raw.p !== 'object') return null;
     const p = {};
     for (const k in raw.p) if (k in DEFAULTS && Number.isFinite(raw.p[k]) && !BY_KEY[k].keep) p[k] = raw.p[k];
-    const enabled = {};
-    GROUPS.forEach((g) => { enabled[g.id] = !(raw.enabled && raw.enabled[g.id] === false); });
+    const enabled = window.KodecFx.enabledOf(raw.enabled);
     return { name: raw.name.trim().slice(0, 40) || 'Imported look', p, enabled };
   }
   async function importLooks(file) {
@@ -294,7 +294,16 @@
   // ------------------------------------------------------------ keeping the thumbnails current
   let styleKey = '', lookKey = '';
   const visible = () => !$('pane-style').hidden && K.src.el;
+  // the effects browser shows each effect on your own picture
+  let fxKey = '';
+  function refreshEffects() {
+    const k = KEEP.map((x) => state.params[x]).join() + srcSig();
+    if (k === fxKey) return;
+    fxKey = k;
+    window.KodecFx.BROWSER.forEach((e) => queue('e' + e.id, () => renderThumb(K.lookParams({ p: e.p }), e.ctx, ALL_ON)));
+  }
   function refresh() {
+    if (T && K.src.el && !$('pane-effects').hidden) refreshEffects();
     if (!T || !visible()) return;
     const base = { ...state.params };
     const sk = JSON.stringify(base) + JSON.stringify(state.enabled) + srcSig();
@@ -305,7 +314,7 @@
     const lk = KEEP.map((k) => state.params[k]).join() + srcSig() + cat;
     if (lk !== lookKey) {
       lookKey = lk;
-      lookCards.forEach((b, i) => queue('l' + i, () => renderThumb(K.lookParams(b.look), b.ctx)));
+      lookCards.forEach((b, i) => queue('l' + i, () => renderThumb(K.lookParams(b.look), b.ctx, b.look.enabled ? window.KodecFx.enabledOf(b.look.enabled) : ALL_ON)));
     }
   }
   const srcSig = () => [K.src.stamp, K.src.w, K.src.h, state.shape, state.text.str, state.text.font, K.engine.stampRect.join()].join('|');
@@ -316,7 +325,7 @@
   K.on('output', () => soon(120));
   K.on('text', () => soon());
   K.on('looks', () => paintLooks(false));
-  K.on('pane', (p) => { if (p === 'style') soon(30); });
+  K.on('pane', (p) => { soon(30); });
   // a look applied or changed by hand: just the highlight moves
   K.hooks.push(() => {
     if (paintLooks.last !== state.look) { paintLooks.last = state.look; paintLooks(false); }

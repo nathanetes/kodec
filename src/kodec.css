@@ -1,0 +1,91 @@
+/* Kodec's own parts in the shared satin metal (metal.css): the live previews, the pad of dots, the color
+   wheels, the dock under the picture. */
+:root, :root[data-theme] {
+  --surface-2: #2a2b2d; --fill-3: rgba(255, 255, 255, 0.2); --plate-flat: #26272a;
+  --stage: #050505; --checker-a: #1c1c1d; --checker-b: #131314;
+  --browser-w: 316px; --fs-0: calc(10.5px * var(--t));
+}
+.stage { border-radius: var(--r-card); }
+.work { padding-bottom: var(--gap); }
+.brand img { height: 23px; }
+.nav-open { background: none; padding: 0 12px; }
+.nav .btn-primary .i { width: 15px; height: 15px; }
+
+/* camera readout and dock */
+.hud { letter-spacing: 0; font-size: var(--fs-1); color: rgba(244, 243, 241, 0.6); left: 20px; }
+.hud::before { background: #dccbb3; box-shadow: none; }
+.peek-tag, .split::before, .split::after { letter-spacing: 0; font-size: var(--fs-1); }
+.dock { height: 48px; padding: 0 8px; background: rgba(36, 37, 39, 0.72); }
+.dock-btn { height: 34px; min-width: 36px; }
+.dock-btn span { font-size: var(--fs-2); font-weight: 500; }
+
+/* the effects browser shows each effect on your picture */
+.fx-row { min-height: 52px; padding-left: 6px; gap: 11px; border-radius: 15px; }
+.fx-thumb { flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--fill-2); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35); }
+.fx-row:focus-visible { border-radius: 15px; }
+
+/* style: previews, the pad, palette */
+.browser .style-sec { padding-top: 2px; }
+.sec-sub { padding: 4px 9px; letter-spacing: 0; font: 400 var(--fs-1)/1 var(--font); }
+.style-strip { margin: 0 -12px; padding: 4px 12px 6px; scroll-padding: 12px; }
+.thumb-frame { border-radius: 14px; }
+.style-card[aria-pressed="true"] .thumb-frame, .look-card[aria-pressed="true"] .thumb-frame { box-shadow: 0 0 0 2px var(--plate-flat), 0 0 0 4px var(--accent), 0 5px 12px rgba(50, 36, 18, 0.4); }
+.style-body { grid-template-columns: minmax(0, 1fr) 70px; align-items: center; gap: 8px; }
+.style-pad .pad-grid { grid-template-columns: 14px minmax(0, 210px); justify-content: start; }
+.palette .ctl.is-knob { grid-template-columns: minmax(0, 1fr); }
+.palette .is-knob { --size: 52px; }
+.pad {
+  border-radius: 20px; background: radial-gradient(90% 90% at 50% 40%, #262523, #121110);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.lit .pad { box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.42); }
+.pad-x, .pad-y { letter-spacing: 0; font-size: var(--fs-1); }
+.pad-read { letter-spacing: 0; font-size: var(--fs-1); }
+.looks-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 9px; }
+.look-card .card-name { text-align: center; }
+.browser .hint { color: var(--text-2); }
+.sec-actions { justify-content: center; }
+.browser .src-box { gap: 12px; }
+.text-in { border-radius: 16px; box-shadow: var(--well); }
+
+/* color: the pad and the wheels, set in turned rings */
+.knobs > .mod-pads { grid-column: 1 / -1; margin: 0 0 4px; }
+.mod-pads .pad { max-width: 250px; }
+.mod-pads .pad-grid { justify-content: center; grid-template-columns: 16px minmax(0, 250px); }
+.wheels { gap: 18px; padding: 4px 8px 2px; }
+.wheel-wrap { gap: 7px; }
+.wheel { max-width: 136px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.45), inset 0 3px 12px rgba(0, 0, 0, 0.55), 0 0 0 5px var(--plate-flat), 0 0 0 6px rgba(255, 255, 255, 0.2), 0 6px 14px 5px rgba(0, 0, 0, 0.35); margin: 7px; width: calc(100% - 14px); }
+.wheel-val { letter-spacing: 0; font-size: var(--fs-1); }
+.fx.off .mod-pads { opacity: 0.4; }
+
+/* the big dial, with opacity and variation beside it */
+.master { gap: 10px; }
+.master .ctl-box .is-knob, .master .ctl-box:last-child .is-knob { --size: 48px; width: 78px; }
+.master .ctl-box:first-child .is-knob { --size: 84px; width: 104px; }
+.master .dice { position: absolute; right: 2px; top: -10px; width: 24px; height: 24px; color: var(--text-2); }
+.master .dice .i { width: 15px; height: 15px; }
+
+.export-badge { border-radius: 12px; }
+.welcome-mark { filter: none; }
+.welcome { background: radial-gradient(80% 70% at 50% 45%, rgba(10, 10, 11, 0.5), rgba(10, 10, 11, 0.92)); }
+
+@media (max-width: 900px) {
+  :root[data-pane="chain"] .browser .pane, :root[data-pane="chain"] .master { display: none; }
+  .looks-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .stage { top: 68px; }
+}
+
+.ctl.is-select .ctl-more[hidden], .ctl.is-select .ctl-more { display: none !important; }
+.field-row { gap: 10px; }
+.field-row .field-name { flex: none; }
+.text-in { text-transform: none; font-weight: 700; }
+.ctl-value { font-family: var(--font); }
+.dock-btn span { font-size: var(--fs-1); }
+@media (max-width: 480px) { .nav-open .i, #exportBtn .i { display: none; } }
+@font-face { font-family: "VT323"; src: url(../media/metal/vt323.woff2) format("woff2"); font-display: swap; }
+
+/* Kodec's burnt titanium stops early in the heat: straw, gold, copper, a touch of rose */
+[data-metal="burnt"] { --plate: linear-gradient(104deg, #8d7440, #96683a 28%, #90533a 56%, #7c4645 80%, #684353); --plate-flat: #88573c; }
+[data-key="burnt"] { --key: linear-gradient(104deg, #c69a50, #b87843 42%, #a05a47 74%, #85505d); }
+[data-dial="burnt"] { --cap-edge: linear-gradient(180deg, #f5d69c, #b0713f 45%, #5d3437); --grip: linear-gradient(150deg, #eac07a, #b06c42 55%, #85505d);
+  --cap-face: conic-gradient(from 300deg, #d6a657, #bd7d44 20%, #a25e43 42%, #8a5056 58%, #a25e43 74%, #bd7d44 88%, #d6a657); --cap-side: #b0743f; --cap-dark: #4f2f27; }
