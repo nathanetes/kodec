@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="src/styles.css?v=0.3">
 <link rel="stylesheet" href="src/finish.css?v=0.3">
 <link rel="stylesheet" href="src/metal.css?v=0.3">
-<link rel="stylesheet" href="src/kodec.css?v=0.3">
+<link rel="stylesheet" href="src/kodec.css?v=0.3.1">
 <script>
   // the saved appearance, before anything paints (Settings changes it later)
   (function () {
@@ -172,7 +172,7 @@
         <span class="peek-tag">Original</span>
         <div class="welcome" id="welcome" hidden>
           <div class="welcome-card">
-            <svg class="welcome-mark" viewBox="0 0 48 48" aria-hidden="true"><use href="#i-aperture"/></svg>
+            <svg class="welcome-mark" viewBox="0 0 544 544" aria-hidden="true"><filter id="shutterInk" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feFlood flood-color="currentColor"/><feComposite in2="SourceAlpha" operator="in"/></filter><image href="media/metal/kodec-shutter.png" width="544" height="544" filter="url(#shutterInk)"/></svg>
             <h1>Develop a photo</h1>
             <p>Film stocks, lenses, a 2003 pocket camera, date stamps and photographic styles. Drop a picture anywhere, or paste one.</p>
             <div class="welcome-row">
@@ -268,7 +268,6 @@
 
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
   <symbol id="i-kodec" viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4.6"/><path d="M9 7.8v8.4M15.4 7.8 10.6 12l4.8 4.2"/></symbol>
-  <symbol id="i-aperture" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19"/><path d="M24 5 30.5 18.2M43 24 28.6 24.6M33.5 40.5 25.9 28.2M14.5 40.5 21.4 27.9M5 24 19.5 23.4M14.5 7.5 22 19.8M33.5 7.5 26.1 20.1"/></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.8 12s3.4-6 9.2-6 9.2 6 9.2 6-3.4 6-9.2 6-9.2-6-9.2-6z"/><circle cx="12" cy="12" r="2.8"/></symbol>
   <symbol id="i-atlas" viewBox="0 0 24 24"><rect x="2.8" y="4.6" width="18.4" height="13.6" rx="4"/><path d="M6.8 8.800h10.4M6.8 11.4h10.4M6.8 14h6.4M9 21h6"/></symbol>

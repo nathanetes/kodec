@@ -26,3 +26,5 @@ It runs entirely in the browser: open `index.html` from any static server. Nothi
 The interface is set in Space Mono, and VT323 is one of the type faces. Both are served from the site, with their licenses in `docs/licenses`.
 
 Kodec began as the graphics side of [Atlas CRT](https://atlas-crt.nathanetes.com), which keeps the video, the timeline and the automation.
+
+The shutter on the opening screen is drawn by Nathan Etes (`media/metal/kodec-shutter.png`).
