@@ -70,6 +70,8 @@
 .welcome-mark { width: 60px; height: 60px; color: var(--accent); filter: none; }
 .welcome { background: radial-gradient(80% 70% at 50% 45%, rgba(10, 10, 11, 0.5), rgba(10, 10, 11, 0.92)); }
 
+/* on a narrow window, Settings is only its icon */
+@media (max-width: 900px) { .nav-settings span { display: none; } }
 @media (max-width: 900px) {
   :root[data-pane="chain"] .browser .pane, :root[data-pane="chain"] .master { display: none; }
   .looks-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
