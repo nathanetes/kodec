@@ -30,10 +30,8 @@
 .style-strip { margin: 0 -12px; padding: 4px 12px 6px; scroll-padding: 12px; }
 .thumb-frame { border-radius: 14px; }
 .style-card[aria-pressed="true"] .thumb-frame, .look-card[aria-pressed="true"] .thumb-frame { box-shadow: 0 0 0 2px var(--plate-flat), 0 0 0 4px var(--accent), 0 5px 12px rgba(50, 36, 18, 0.4); }
-.style-body { grid-template-columns: minmax(0, 1fr) 70px; align-items: center; gap: 8px; }
-.style-pad .pad-grid { grid-template-columns: 14px minmax(0, 210px); justify-content: start; }
-.palette .ctl.is-knob { grid-template-columns: minmax(0, 1fr); }
-.palette .is-knob { --size: 52px; }
+.style-body { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.palette .ctl.is-slide { grid-template-columns: 66px minmax(0, 1fr) 48px; }
 .pad {
   border-radius: 20px; background: radial-gradient(90% 90% at 50% 40%, #262523, #121110);
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.14);
@@ -58,11 +56,13 @@
 .wheel-val { letter-spacing: 0; font-size: var(--fs-1); }
 .fx.off .mod-pads { opacity: 0.4; }
 
-/* the big dial, with opacity and variation beside it */
-.master { gap: 10px; }
-.master .ctl-box .is-knob, .master .ctl-box:last-child .is-knob { --size: 48px; width: 78px; }
-.master .ctl-box:first-child .is-knob { --size: 84px; width: 104px; }
-.master .dice { position: absolute; right: 2px; top: -10px; width: 24px; height: 24px; color: var(--text-2); }
+/* intensity, opacity and variation */
+.master { gap: 4px; padding-inline: 8px; container: master / inline-size; }
+.master > .ctl-box { flex: 0 1 88px; min-width: 0; }
+.master .is-knob { width: auto; }
+.master .is-knob > label { overflow: visible; }
+@container master (max-width: 250px) { .master .is-knob { --size: 46px; } }
+.master .dice { position: absolute; right: -4px; top: -10px; width: 24px; height: 24px; color: var(--text-2); }
 .master .dice .i { width: 15px; height: 15px; }
 
 .export-badge { border-radius: 12px; }
@@ -88,9 +88,15 @@
 @media (max-width: 480px) { .sheet-body { padding-inline: 12px; } .set-group { grid-template-columns: minmax(0, 1fr); } .set-row { gap: 10px; } .set-row > :first-child { flex: 0 0 auto; } .set-row .segment { padding-inline: 6px; } }
 @font-face { font-family: "VT323"; src: url(../media/metal/vt323.woff2) format("woff2"); font-display: swap; }
 
-/* Kodec's burnt titanium stops early in the heat: straw, gold, copper, a touch of rose */
-[data-metal="burnt"] { --plate: linear-gradient(104deg, #8d7440, #96683a 28%, #90533a 56%, #7c4645 80%, #684353); --plate-flat: #88573c; }
-[data-key="burnt"] { --key: linear-gradient(104deg, #c69a50, #b87843 42%, #a05a47 74%, #85505d); }
-/* the big dial wears it too */
-[data-dial="burnt"], #master .ctl-box:first-child .knob { --cap-line: #fff3e2; --cap-lit: 0.3; --cap-edge: linear-gradient(180deg, #f5d69c, #b0713f 45%, #5d3437); --grip: linear-gradient(150deg, #eac07a, #b06c42 55%, #85505d);
-  --cap-face: conic-gradient(from 300deg, #d6a657, #bd7d44 20%, #a25e43 42%, #8a5056 58%, #a25e43 74%, #bd7d44 88%, #d6a657); --cap-side: #b0743f; --cap-dark: #4f2f27; }
+/* Kodec's own metal: one solid bronze, on the top bar and the effect chain. The panel on the left is black,
+   and picks up the bronze in its titles, tabs and slider handles. */
+[data-metal="bronze"] {
+  --plate: linear-gradient(178deg, #7f5a43, #694735 18%, #593b2b 62%, #4a3023); --plate-flat: #5b3d2d; --grit: 0.5;
+  --plate-rim: inset 0 1px 0 rgba(255, 214, 176, 0.42), inset 0 0 0 1px rgba(255, 214, 176, 0.08), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 1px 2px #000;
+  --text: #fff4e6; --text-2: rgba(255, 240, 222, 0.86); --text-3: rgba(255, 236, 214, 0.74); --arc: #f3dcbd;
+  --card: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.27)); --card-rim: inset 0 0.5px 0 rgba(255, 235, 215, 0.2), inset 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+  --accent: #f3dcbd; --on-accent: #2a1a10; --accent-text: #ffe9cf; --accent-hover: #ffe9cf;
+}
+[data-key="bronze"] { --key: linear-gradient(180deg, #8a5f45, #694735); --on-key: #fff4e6; }
+[data-dial="bronze"] { --grip: #dba680; --dial: #694735; --dial-line: #fff0dc; --arc: #dba680; }
+.browser[data-key="bronze"] { --accent: #d9a27a; --on-accent: #24160d; --accent-text: #eebd97; --accent-ring: rgba(217, 162, 122, 0.55); }

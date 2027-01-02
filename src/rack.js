@@ -1,5 +1,5 @@
 // Kodec controls: the tabs (Effects, Style, Source), the effects browser, the effect chain with its
-// knobs, pads and wheels, quick macros, popovers, and this browser's session. The Style tab's styles and looks are in style.js.
+// sliders, pads and wheels, quick macros, popovers, and this browser's session. The Style tab's styles and looks are in style.js.
 (function () {
   const K = window.Kodec;
   if (!K || !K.engine) return;
@@ -67,7 +67,8 @@
 
   const byPad = new Set(GROUPS.flatMap((g) => (g.pads || []).flatMap((p) => (p.type === 'xy' ? [p.x, p.y] : p.wheels.flatMap((w) => [w.hue, w.amt])))));
 
-  // a control is a knob with its name and value, a menu or a color. flat: its details sit beside it.
+  // a control is a slider with its name and value, a menu or a color. The ones under the browser are dials.
+  // flat: its details sit beside it.
   function buildControl(c, parent, flat) {
     const row = el('div', 'ctl');
     const box = el('div', 'ctl-box');
@@ -101,8 +102,9 @@
       input.onchange = () => setParam(c.k, +input.value);
       row.append(input);
     } else {
-      row.classList.add('is-knob');
-      const slide = (r.knob = el('div', 'knob'));
+      const dial = parent.id === 'master';
+      row.classList.add(dial ? 'is-knob' : 'is-slide');
+      const slide = (r.knob = el('div', dial ? 'knob' : 'slide'));
       const input = (r.input = el('input'));
       input.type = 'range';
       if (c.pow) { input.min = 0; input.max = 1; input.step = 0.001; }
@@ -110,8 +112,8 @@
       slide.style.setProperty('--z', zeroOf(c));
       input.oninput = () => setParam(c.k, c.pow ? fromShare(c, +input.value) : +input.value);
       input.ondblclick = () => setParam(c.k, DEFAULTS[c.k]);
-      slide.append(el('i', 'knob-ring'), el('i', 'knob-cap'), input);
-      turn(input);
+      if (dial) { slide.append(el('i', 'knob-ring'), el('i', 'knob-cap')); turn(input); }
+      slide.append(input);
       r.out = el('button', 'ctl-value');
       r.out.type = 'button';
       r.out.title = 'Click to type a value';
@@ -125,7 +127,7 @@
     rows.set(c.k, r);
   }
 
-  // a knob follows the hand and never jumps to it: up or right turns it up, Shift is fine
+  // a dial follows the hand and never jumps to it: up or right turns it up, Shift is fine
   const TRAVEL = 220; // px of drag for the whole range
   function turn(input) {
     input.addEventListener('pointerdown', (e) => {
