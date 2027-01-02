@@ -8,6 +8,7 @@ It runs entirely in the browser: open `index.html` from any static server. Nothi
 
 - **Photographic styles**, as in the iPhone camera: a strip of live previews (Standard, Amber, Gold, Rose Gold, Neutral, Cool Rose, Vibrant, Natural, Luminous, Dramatic, Quiet, Cozy, Ethereal, Vintage, Muted B&W, Stark B&W), a Tone and Color pad, and Palette for how much of the style you get. A style sits on top of any look.
 - **Looks** with live thumbnails of your own picture: Film, Y2K, Photo, Color, Print, Type and Glitch, plus your own saved looks (import and export as files).
+- **Nathan's presets**: looks Nathan made public, in their own tab once there is one. The list comes from nathanetes.com. Without internet Kodec shows the last list it saw.
 - **Light**: exposure, contrast, highlights, shadows, whites, blacks, clarity and fade.
 - **Color**: a white balance pad, vibrance, saturation, and color wheels for the shadows and highlights.
 - **Film**: 14 stocks (Portrait 400, Gold 200, Vivid 100, Green 400, Tungsten 800T, Slide 64, Slide 50, Instant, Expired, Mono 400, Mono 100, Disposable, Sepia Print, CCD Sensor), grain and halation.
@@ -21,7 +22,7 @@ It runs entirely in the browser: open `index.html` from any static server. Nothi
 
 ## Files
 
-`src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/effects.js` (the effects in the browser and the controls each one brings), `src/rack.js` (the browser, the chain and the dials), `src/style.js` (the Style tab and thumbnails), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js`, `src/export.js`, `src/metal.css`, `src/kodec.css` and `src/finish.css` (the metal look), and `src/plain.css` (Light and Dark).
+`src/shaders.js` (the effects), `src/engine.js` (the passes), `src/params.js` (controls, styles, stocks and factory looks), `src/app.js` (the source, loop and preview), `src/effects.js` (the effects in the browser and the controls each one brings), `src/rack.js` (the browser, the chain and the dials), `src/style.js` (the Style tab and thumbnails), `src/public-looks.js` (Nathan's presets, and the Make public button that only Nathan sees), `src/pads.js` (the pads and color wheels), `src/source.js` (the Source tab and type setter), `src/stamp.js` (the date stamp), `src/history.js`, `src/settings.js`, `src/export.js`, `src/metal.css`, `src/kodec.css` and `src/finish.css` (the metal look), and `src/plain.css` (Light and Dark).
 
 ## The Mac app
 
