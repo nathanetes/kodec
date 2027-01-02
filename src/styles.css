@@ -424,6 +424,10 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px va
 .save-look input { flex: 1; min-width: 0; height: 30px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--fill); font-size: var(--fs-2); outline: none; transition: box-shadow 0.15s; }
 .save-look input:focus { box-shadow: 0 0 0 2px var(--accent-ring); }
 .save-look input::placeholder { color: var(--text-3); }
+/* asks for a look's public name (public-looks.js) */
+.public-sheet { width: min(400px, calc(100vw - 32px)); }
+.public-sheet .rec-row { justify-content: flex-end; }
+.public-sheet .save-look input { height: 36px; }
 .sec-actions { display: flex; justify-content: space-between; gap: 4px; }
 .sec-actions .btn-plain { padding: 0 8px; }
 .field-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

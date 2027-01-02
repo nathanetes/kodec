@@ -8,10 +8,10 @@
 <title>Kodec · a darkroom for photos and type</title>
 <meta name="description" content="A darkroom in the browser for photos and type: film stocks, lenses, Y2K digicams, date stamps, photographic styles, print and glitch. Nothing is uploaded.">
 <!-- Security rules: this site has no server of its own, so they live here. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src 'self' blob: https://www.nathanetes.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="src/styles.css?v=0.3.3">
+<link rel="stylesheet" href="src/styles.css?v=0.4">
 <link rel="stylesheet" href="src/finish.css?v=0.3.3">
 <link rel="stylesheet" href="src/metal.css?v=0.3.3">
 <link rel="stylesheet" href="src/kodec.css?v=0.3.3">
@@ -299,7 +299,8 @@
 <script src="src/history.js?v=0.3"></script>
 <script src="src/pads.js?v=0.3"></script>
 <script src="src/rack.js?v=0.3"></script>
-<script src="src/style.js?v=0.3"></script>
+<script src="src/public-looks.js?v=0.4"></script>
+<script src="src/style.js?v=0.4"></script>
 <script src="src/source.js?v=0.3"></script>
 <script src="src/stamp.js?v=0.3"></script>
 <script src="src/settings.js?v=0.3.3"></script>

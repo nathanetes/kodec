@@ -187,9 +187,20 @@
     toast(added ? 'Imported ' + added + (added === 1 ? ' look.' : ' looks.') : 'You already have those looks.');
   }
 
+  // looks Nathan made public (public-looks.js). The tab only shows once there is one.
+  const NATHANS = 'Nathan\'s presets';
+  const nathans = () => [...PRESETS.filter((p) => p.cat === NATHANS), ...pub.list()];
+  const pub = window.PublicLooks({
+    tool: 'kodec', app: 'Kodec', store, toast, el, clean: cleanLook,
+    isTaken: (name) => name.toLowerCase() === 'original' || PRESETS.some((p) => p.name.toLowerCase() === name.toLowerCase()),
+    changed: () => paintLooks(true),
+    open: () => { cat = NATHANS; store('kodec.cat', cat); K.showPane('style'); paintLooks(true); },
+  });
+
+  const TABS = [...CATS.filter((c) => c !== NATHANS), NATHANS, 'Mine'];
   let cat = store('kodec.cat') || CATS[0];
-  if (![...CATS, 'Mine'].includes(cat)) cat = CATS[0];
-  [...CATS, 'Mine'].forEach((name) => {
+  if (!TABS.includes(cat) || (cat === NATHANS && !nathans().length)) cat = CATS[0];
+  TABS.forEach((name) => {
     const b = el('button', 'chip', name);
     b.type = 'button';
     b.setAttribute('role', 'tab');
@@ -200,12 +211,15 @@
 
   let lookCards = [];
   function paintLooks(rebuild) {
-    [...$('catTabs').children].forEach((b) => b.setAttribute('aria-selected', String(b.dataset.cat === cat)));
+    [...$('catTabs').children].forEach((b) => {
+      b.setAttribute('aria-selected', String(b.dataset.cat === cat));
+      if (b.dataset.cat === NATHANS) b.hidden = cat !== NATHANS && !nathans().length;
+    });
     const isMine = cat === 'Mine';
     $('mineTools').hidden = !isMine;
     if (rebuild) {
       const grid = $('presetGrid');
-      const list = isMine ? mine() : PRESETS.filter((p) => p.cat === cat);
+      const list = isMine ? mine() : cat === NATHANS ? nathans() : PRESETS.filter((p) => p.cat === cat);
       grid.replaceChildren();
       $('exportLooks').disabled = !list.length;
       if (!list.length) grid.append(el('p', 'empty-note', 'Looks you save appear here. Export them to a file to keep them anywhere.'));
@@ -242,6 +256,8 @@
       refresh();
     }
     lookCards.forEach((b) => b.setAttribute('aria-pressed', String(state.look === b.look.name)));
+    const picked = lookCards.find((b) => b.look.name === state.look);
+    pub.paint({ host: $('mineTools'), at: isMine ? 'mine' : cat === NATHANS ? 'public' : '', look: picked && picked.look });
   }
 
   $('saveForm').onsubmit = (e) => {
@@ -334,5 +350,6 @@
   paintStyles();
   paintLooks(true);
   recoverLooks();
+  pub.start();
   pad.paint();
 })();
